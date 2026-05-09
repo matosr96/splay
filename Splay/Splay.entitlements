@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	  TECH DEBT (documented in memory/splay_project.md):
+	  Sandbox is disabled to allow extracting next to the source archive.
+	  Before App Store / public distribution, re-enable sandbox and implement
+	  a security-scoped bookmark cache per source-parent-folder, prompting
+	  via NSSavePanel on first extract for each new folder. That preserves
+	  "extract next to source" UX while satisfying sandbox.
+	-->
+	<key>com.apple.security.app-sandbox</key>
+	<false/>
+</dict>
+</plist>

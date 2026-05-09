@@ -1,0 +1,25 @@
+Splay
+Copyright 2026 — present, Splay contributors
+
+This product bundles the following third-party software:
+
+──────────────────────────────────────────────────────────────────────
+The Unarchiver — `unar` and `lsar` command-line tools
+──────────────────────────────────────────────────────────────────────
+
+  Author:  Dag Ågren and contributors
+  Project: https://theunarchiver.com/command-line
+  Source:  https://github.com/MacPaw/XADMaster
+  License: GNU Lesser General Public License v2.1 or later (LGPL-2.1+)
+
+  The bundled binaries (Splay/Resources/unar, Splay/Resources/lsar)
+  are unmodified arm64 builds obtained via Homebrew (formula: unar).
+
+  The full text of the LGPL-2.1 license is available at:
+    https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt
+
+  Per LGPL, recipients of Splay may request the source code of these
+  binaries from the upstream project linked above, and may replace the
+  bundled binaries with their own builds.
+
+──────────────────────────────────────────────────────────────────────
