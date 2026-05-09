@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct RootView: View {
-    @State private var manager = JobsManager()
+    let manager: JobsManager
     @State private var isHovering = false
 
     var body: some View {
@@ -50,11 +50,17 @@ struct RootView: View {
             ScrollView {
                 LazyVStack(spacing: 10) {
                     ForEach(manager.jobs) { job in
-                        ArchiveCard(job: job) {
-                            withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
-                                manager.remove(job)
+                        ArchiveCard(
+                            job: job,
+                            onSubmitPassword: { password in
+                                manager.submitPassword(password, for: job)
+                            },
+                            onRemove: {
+                                withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                                    manager.remove(job)
+                                }
                             }
-                        }
+                        )
                         .transition(
                             .asymmetric(
                                 insertion: .move(edge: .bottom).combined(with: .opacity),
@@ -173,6 +179,6 @@ extension Bundle {
 }
 
 #Preview {
-    RootView()
+    RootView(manager: JobsManager())
         .frame(width: 720, height: 520)
 }

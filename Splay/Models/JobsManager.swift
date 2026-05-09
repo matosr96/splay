@@ -4,8 +4,12 @@ import Observation
 @MainActor
 @Observable
 final class JobsManager {
+    static let shared = JobsManager()
+
     var jobs: [ArchiveJob] = []
     private var batchHasFired = true
+
+    init() {}
 
     func enqueue(_ urls: [URL]) {
         var enqueuedAny = false
@@ -35,29 +39,59 @@ final class JobsManager {
         updateDock()
     }
 
+    /// Submit a password to retry an extraction that requires authentication.
+    func submitPassword(_ password: String, for job: ArchiveJob) {
+        guard case .passwordRequired = job.status else { return }
+        guard !password.isEmpty else { return }
+
+        job.lastPasswordAttempt = password
+        job.passwordError = nil
+        job.status = .extracting
+        updateDock()
+
+        Task { await run(job, password: password) }
+    }
+
     var hasActive: Bool {
         jobs.contains { !$0.status.isTerminal }
     }
 
     var activeCount: Int {
-        jobs.filter { !$0.status.isTerminal }.count
+        jobs.filter { !$0.status.isTerminal && !$0.status.isWaitingForUser }.count
     }
 
-    private func run(_ job: ArchiveJob) async {
-        job.status = .extracting
-        job.startedAt = Date()
+    // MARK: - Private
+
+    private func run(_ job: ArchiveJob, password: String? = nil) async {
+        if password == nil {
+            job.status = .extracting
+            job.startedAt = Date()
+        }
         updateDock()
 
         let url = job.sourceURL
         _ = url.startAccessingSecurityScopedResource()
         defer { url.stopAccessingSecurityScopedResource() }
 
-        if let total = await Extractor.countFiles(in: url) {
-            job.totalFiles = total
+        // Inspect archive: count files, detect encryption (only on first attempt).
+        if password == nil {
+            let inspection = await Extractor.inspect(archive: url)
+            if let total = inspection.count {
+                job.totalFiles = total
+            }
+            if inspection.encrypted {
+                job.status = .passwordRequired
+                updateDock()
+                return
+            }
+        } else {
+            // Reset progress for retry attempts.
+            job.filesProcessed = 0
+            job.progress = 0
         }
 
         do {
-            for try await event in Extractor.extract(archive: url) {
+            for try await event in Extractor.extract(archive: url, password: password) {
                 switch event {
                 case .fileExtracted:
                     job.filesProcessed += 1
@@ -69,11 +103,21 @@ final class JobsManager {
                     job.progress = 1.0
                     job.status = .done
                     job.finishedAt = Date()
+                    job.lastPasswordAttempt = nil
+                    job.passwordError = nil
                 }
             }
         } catch let failure as Extractor.Failure {
-            job.status = .failed(failure.message)
-            job.finishedAt = Date()
+            switch failure.kind {
+            case .needsPassword:
+                job.status = .passwordRequired
+            case .wrongPassword:
+                job.passwordError = "Wrong password — try again"
+                job.status = .passwordRequired
+            case .generic:
+                job.status = .failed(failure.message)
+                job.finishedAt = Date()
+            }
         } catch {
             job.status = .failed(error.localizedDescription)
             job.finishedAt = Date()
@@ -88,7 +132,8 @@ final class JobsManager {
 
     private func finalizeIfBatchDone() {
         updateDock()
-        guard activeCount == 0, !batchHasFired else { return }
+        let stillWorking = jobs.contains { !$0.status.isTerminal }
+        guard !stillWorking, !batchHasFired else { return }
         batchHasFired = true
 
         let extracted = jobs.reduce(into: 0) { sum, j in

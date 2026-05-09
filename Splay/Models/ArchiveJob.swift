@@ -17,6 +17,11 @@ final class ArchiveJob: Identifiable {
     var startedAt: Date?
     var finishedAt: Date?
 
+    /// Last password attempted. Cleared on success.
+    var lastPasswordAttempt: String?
+    /// Error from the last password attempt (e.g. "Wrong password"), if any.
+    var passwordError: String?
+
     init(sourceURL: URL) {
         self.sourceURL = sourceURL
 
@@ -29,6 +34,7 @@ final class ArchiveJob: Identifiable {
     enum Status: Equatable {
         case queued
         case extracting
+        case passwordRequired
         case done
         case failed(String)
 
@@ -37,6 +43,11 @@ final class ArchiveJob: Identifiable {
             case .done, .failed: return true
             default: return false
             }
+        }
+
+        var isWaitingForUser: Bool {
+            if case .passwordRequired = self { return true }
+            return false
         }
     }
 

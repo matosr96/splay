@@ -3,7 +3,11 @@ import AppKit
 
 struct ArchiveCard: View {
     let job: ArchiveJob
+    let onSubmitPassword: (String) -> Void
     let onRemove: () -> Void
+
+    @State private var passwordInput: String = ""
+    @FocusState private var passwordFocused: Bool
 
     var body: some View {
         HStack(spacing: 14) {
@@ -20,10 +24,15 @@ struct ArchiveCard: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.06), lineWidth: 0.5)
+                .strokeBorder(borderColor, lineWidth: borderWidth)
         )
         .overlay(haloOverlay)
         .shadow(color: .black.opacity(0.25), radius: 14, x: 0, y: 6)
+        .onChange(of: job.status) { _, newStatus in
+            if case .passwordRequired = newStatus {
+                passwordFocused = true
+            }
+        }
     }
 
     // MARK: - Pieces
@@ -34,14 +43,21 @@ struct ArchiveCard: View {
                 .fill(formatColor.opacity(0.18))
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .strokeBorder(formatColor.opacity(0.35), lineWidth: 0.8)
-            Text(job.formatLabel)
-                .font(.system(size: 12, weight: .bold, design: .monospaced))
-                .foregroundStyle(formatColor)
-                .minimumScaleFactor(0.6)
-                .lineLimit(1)
-                .padding(.horizontal, 4)
+            if isLocked {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(formatColor)
+            } else {
+                Text(job.formatLabel)
+                    .font(.system(size: 12, weight: .bold, design: .monospaced))
+                    .foregroundStyle(formatColor)
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
+                    .padding(.horizontal, 4)
+            }
         }
         .frame(width: 56, height: 56)
+        .animation(.easeInOut(duration: 0.2), value: isLocked)
     }
 
     private var details: some View {
@@ -73,6 +89,22 @@ struct ArchiveCard: View {
                     .progressViewStyle(.linear)
                     .tint(formatColor)
                     .frame(width: 110, height: 4)
+            }
+
+        case .passwordRequired:
+            HStack(spacing: 6) {
+                Image(systemName: "lock.shield.fill")
+                    .foregroundStyle(formatColor)
+                    .font(.system(size: 11))
+                if let err = job.passwordError {
+                    Text(err)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.red.opacity(0.9))
+                } else {
+                    Text("Encrypted · enter password")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.white.opacity(0.6))
+                }
             }
 
         case .done:
@@ -107,6 +139,39 @@ struct ArchiveCard: View {
             ProgressView()
                 .controlSize(.small)
                 .tint(.white)
+
+        case .passwordRequired:
+            HStack(spacing: 6) {
+                SecureField("Password", text: $passwordInput)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .frame(width: 150)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(.black.opacity(0.25))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8)
+                            .strokeBorder(.white.opacity(0.15), lineWidth: 0.5)
+                    )
+                    .focused($passwordFocused)
+                    .onSubmit { submitPassword() }
+
+                Button(action: submitPassword) {
+                    Image(systemName: "arrow.right.circle.fill")
+                        .font(.system(size: 18))
+                        .foregroundStyle(formatColor)
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut(.defaultAction)
+                .disabled(passwordInput.isEmpty)
+                .opacity(passwordInput.isEmpty ? 0.4 : 1.0)
+
+                closeButton
+            }
 
         case .done:
             HStack(spacing: 8) {
@@ -164,6 +229,28 @@ struct ArchiveCard: View {
     }
 
     // MARK: - Helpers
+
+    private func submitPassword() {
+        let trimmed = passwordInput.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return }
+        passwordInput = ""
+        onSubmitPassword(trimmed)
+    }
+
+    private var isLocked: Bool {
+        if case .passwordRequired = job.status { return true }
+        return false
+    }
+
+    private var borderColor: Color {
+        if case .passwordRequired = job.status { return formatColor.opacity(0.5) }
+        return Color.white.opacity(0.06)
+    }
+
+    private var borderWidth: CGFloat {
+        if case .passwordRequired = job.status { return 1.0 }
+        return 0.5
+    }
 
     private var progressText: String {
         if let total = job.totalFiles, total > 0 {
