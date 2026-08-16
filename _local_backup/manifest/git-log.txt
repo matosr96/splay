@@ -1,0 +1,7 @@
+* da9acae (HEAD -> main, origin/main, origin/HEAD) Rewrite README for portfolio: pitch, tech stack, engineering decisions, updated roadmap
+* 92d86a5 M4: Open With handler, encryption detection, password prompt
+* 154cad6 M3: app icon, dock badge, batch-complete notifications
+* 653c1af Initial commit: Splay M1 + M2
+* e6e5728 (claude/wonderful-moser-2148c6) M4: Open With handler, encryption detection, password prompt
+* bf84a66 M3: app icon, dock badge, batch-complete notifications
+* de51d26 Initial commit: Splay M1 + M2

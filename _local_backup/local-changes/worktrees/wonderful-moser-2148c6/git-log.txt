@@ -1,0 +1,3 @@
+e6e5728 M4: Open With handler, encryption detection, password prompt
+bf84a66 M3: app icon, dock badge, batch-complete notifications
+de51d26 Initial commit: Splay M1 + M2

@@ -1,0 +1,2 @@
+origin	git@github.com:matosr96/splay.git (fetch)
+origin	git@github.com:matosr96/splay.git (push)

@@ -1,0 +1,4 @@
+  claude/wonderful-moser-2148c6 e6e5728 [origin/main: ahead 3, behind 4] M4: Open With handler, encryption detection, password prompt
+* main                          da9acae [origin/main] Rewrite README for portfolio: pitch, tech stack, engineering decisions, updated roadmap
+  remotes/origin/HEAD           -> origin/main
+  remotes/origin/main           da9acae Rewrite README for portfolio: pitch, tech stack, engineering decisions, updated roadmap
